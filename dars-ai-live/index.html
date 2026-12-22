@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f9fc"><title>DARS AI — Your AI Study Assistant</title>
+<style>
+:root{--blue:#2563eb;--blue2:#1d4ed8;--ink:#111827;--muted:#667085;--line:#e5eaf2;--bg:#f7f9fc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+header{height:72px;display:flex;align-items:center;justify-content:space-between;max-width:1050px;margin:auto;padding:0 24px}
+.logo{font-size:23px;font-weight:850;letter-spacing:-1px}.logo span{color:var(--blue)}
+.pill{font-size:12px;font-weight:700;color:#166534;background:#dcfce7;padding:8px 12px;border-radius:99px}
+main{max-width:850px;margin:38px auto 35px;padding:0 18px}
+.hero{text-align:center;margin-bottom:25px}.eyebrow{color:var(--blue);font-weight:750;font-size:11px;letter-spacing:2px;text-transform:uppercase}
+h1{font-size:clamp(32px,5vw,48px);letter-spacing:-2px;line-height:1.08;margin:12px 0}
+.sub{font-size:15px;color:var(--muted);line-height:1.6;margin:0 auto;max-width:540px}
+.panel{background:white;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 55px rgba(16,24,40,.06)}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+.label{font-size:13px;font-weight:750}.providers{display:flex;gap:9px}
+.provider{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:white;cursor:pointer;font-weight:700;font-size:13px}
+.provider.active{border-color:var(--blue);background:#eff6ff;color:#1d4ed8}
+.chat{height:min(48vh,440px);min-height:270px;overflow:auto;background:#fbfcfe;border:1px solid var(--line);border-radius:15px;padding:16px;display:flex;flex-direction:column;gap:13px}
+.empty{margin:auto;text-align:center;color:var(--muted);font-size:14px;line-height:1.7}.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:5px}
+.message{max-width:88%;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{align-self:flex-end;background:#eaf1ff;color:#173b83;border-bottom-right-radius:5px}
+.assistant{align-self:flex-start;background:white;border:1px solid var(--line);border-bottom-left-radius:5px}
+.composer{display:flex;gap:10px;margin-top:13px;align-items:flex-end}
+textarea{flex:1;min-height:52px;max-height:140px;resize:vertical;border:1px solid var(--line);border-radius:13px;padding:14px;font:inherit;font-size:14px;outline:none}
+textarea:focus{border-color:#8aabff;box-shadow:0 0 0 3px #e8efff}
+.send{height:52px;border:0;background:var(--blue);color:white;font-weight:750;padding:0 19px;border-radius:13px;cursor:pointer}
+.send:hover{background:var(--blue2)}.send:disabled{opacity:.5;cursor:not-allowed}
+.footrow{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px}
+.hint{font-size:11px;color:#98a2b3}.clear{border:0;background:transparent;color:var(--muted);font-size:12px;cursor:pointer}
+.status{display:none;margin-top:12px;padding:11px 13px;background:#fff7ed;color:#9a3412;border-radius:10px;font-size:12px;line-height:1.5}
+footer{text-align:center;color:#98a2b3;font-size:11px;padding:20px}
+@media(max-width:560px){header{padding:0 16px}main{margin-top:25px}.panel{padding:14px}.topline{align-items:flex-start;flex-direction:column}.providers{width:100%}.provider{flex:1}.composer{gap:7px}.send{padding:0 14px}.message{max-width:95%}}
+</style></head>
+<body>
+<header><div class="logo">DARS <span>AI</span></div><div class="pill">AI Study Assistant</div></header>
+<main>
+ <section class="hero"><div class="eyebrow">Learn smarter</div><h1>Your AI Study Assistant.</h1><p class="sub">Ask questions, understand lessons, and solve exercises — right here without leaving DARS AI.</p></section>
+ <section class="panel">
+  <div class="topline"><span class="label">Choose your AI assistant</span><div class="providers">
+   <button class="provider active" data-provider="gemini">✦ Gemini</button>
+   <button class="provider" data-provider="chatgpt">✳ ChatGPT</button>
+  </div></div>
+  <div class="chat" id="chat" aria-live="polite"><div class="empty" id="empty"><b>How can I help you today?</b>Ask a question about your lessons, homework, or anything you want to learn.</div></div>
+  <form id="form" class="composer"><textarea id="prompt" placeholder="Write your question here..." required></textarea><button class="send" id="send" type="submit">Send ↑</button></form>
+  <div class="footrow"><span class="hint">Enter to send · Shift + Enter for a new line</span><button class="clear" id="clear" type="button">Clear conversation</button></div>
+  <div class="status" id="status"></div>
+ </section>
+</main><footer>© 2026 DARS AI · Independent AI interface</footer>
+<script>
+const chat=document.getElementById('chat'), form=document.getElementById('form'), promptBox=document.getElementById('prompt'), send=document.getElementById('send'), statusBox=document.getElementById('status');
+let provider='gemini', history=[];
+document.querySelectorAll('.provider').forEach(b=>b.addEventListener('click',()=>{
+ provider=b.dataset.provider;document.querySelectorAll('.provider').forEach(x=>x.classList.toggle('active',x===b));
+ history=[];chat.innerHTML='<div class="empty" id="empty"><b>New conversation</b>Ask your first question.</div>';statusBox.style.display='none';
+}));
+function addMessage(text,role){const empty=document.getElementById('empty');if(empty)empty.remove();const el=document.createElement('div');el.className='message '+role;el.textContent=text;chat.appendChild(el);chat.scrollTop=chat.scrollHeight;return el}
+form.addEventListener('submit',async e=>{
+ e.preventDefault();const text=promptBox.value.trim();if(!text||send.disabled)return;
+ statusBox.style.display='none';addMessage(text,'user');history.push({role:'user',content:text});promptBox.value='';send.disabled=true;send.textContent='...';
+ const waiting=addMessage('Thinking…','assistant');
+ try{
+  const response=await fetch('/.netlify/functions/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider,messages:history})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Something went wrong.');
+  waiting.textContent=data.reply;history.push({role:'assistant',content:data.reply});
+ }catch(err){waiting.textContent='';waiting.remove();statusBox.textContent=err.message;statusBox.style.display='block';history.pop();}
+ finally{send.disabled=false;send.textContent='Send ↑';promptBox.focus();}
+});
+promptBox.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
+document.getElementById('clear').addEventListener('click',()=>{history=[];chat.innerHTML='<div class="empty" id="empty"><b>How can I help you today?</b>Ask a question about your lessons, homework, or anything you want to learn.</div>';statusBox.style.display='none'});
+</script></body></html>
